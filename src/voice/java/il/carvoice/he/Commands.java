@@ -72,6 +72,8 @@ final class Commands {
         if (k.equals(Parser.HELP)) return start(new Intent(a, SettingsActivity.class)) ? "רשימת הפקודות" : "שגיאה";
         if (k.equals(Parser.OPEN)) return openByName(c.arg);
         if (k.equals(Parser.ANSWER)) return answer(c.arg);
+        if (k.equals(Parser.RECORD)) return start(new Intent(a, VoiceActivity.class).putExtra(VoiceActivity.EXTRA_RECORD, true))
+                ? "הקלטה להידור הסת\"ם" : "ההקלטה לא נפתחה";
         return "בוטל";
     }
 

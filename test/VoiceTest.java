@@ -33,6 +33,10 @@ public class VoiceTest {
     public static void main(String[] a) {
         // as before
         cmd("תנגן את ישי ריבו", "play:ישי ריבו");
+        // voice 10: a recording for hidur-hastam
+        cmd("הקלט", "record");
+        cmd("תקליט הערה", "record");
+        cmd("הקלטה חדשה", "record");
         cmd("נווט הביתה", "fav:home");
         cmd("הבא", "media:87");
         cmd("פתח וויז", "waze");

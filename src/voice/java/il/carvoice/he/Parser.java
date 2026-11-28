@@ -12,7 +12,7 @@ import java.util.ArrayList;
 final class Parser {
     static final String DD = "dd", MEDIA = "media", VOL = "vol", NAV_FAV = "fav", NAV = "nav", PLAY = "play",
             ZEMER = "zemer", WAZE = "waze", MAPS = "maps", EQ = "eq", HOME = "home", OPEN = "open",
-            SETTINGS = "settings", HELP = "help", CANCEL = "cancel", ANSWER = "answer";
+            SETTINGS = "settings", HELP = "help", CANCEL = "cancel", ANSWER = "answer", RECORD = "record";
 
     static final class Cmd {
         final String kind, arg;
@@ -105,6 +105,11 @@ final class Parser {
         // --- help / the assistant's own screen
         if (has("עזרה", "מה אפשר להגיד", "מה אפשר לומר", "מה אתה יודע", "רשימת פקודות", "פקודות", "הגדרות עוזר", "הגדרות העוזר"))
             return new Cmd(HELP, null);
+
+        // --- voice 10: a note for hidur-hastam (before "play": "תקליט" is not a song)
+        if (has("הקלט", "תקליט", "הקלטה", "להקליט", "תקליטי", "הקלטה חדשה", "הקלט הערה", "תקליט הערה", "הקלטה להידור",
+                "הערה קולית", "הקלטה קולית"))
+            return new Cmd(RECORD, null);
 
         // --- DriveDeck maintenance
         if (has("שלח לוג", "תשלח לוג", "שלח את הלוג", "תשלח את הלוג", "לשלוח לוג", "לוג")) return new Cmd(DD, "SEND_LOG");

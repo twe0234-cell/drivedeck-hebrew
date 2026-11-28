@@ -53,6 +53,7 @@ public class RootBootEnforcer {
         HeObd.init(app);
         HeCall.init(app);
         HeVoiceKey.pointAsync(app, "start");
+        HeVoiceKey.kickOutboxAsync(app, true);
         enforce(app);
         HeRemote.start(app);
     }
@@ -78,6 +79,7 @@ public class RootBootEnforcer {
         sLastWake = now;
         HeCall.fixStuckStateAsync(app, "car wake");
         HeVoiceKey.pointAsync(app, "car wake");
+        HeVoiceKey.kickOutboxAsync(app, false);
         if (HeRemote.hasPendingSelf(app)) {
             // a downloaded DriveDeck update installs now, before OBD connects (the new process reconnects)
             new Thread(new Runnable() {

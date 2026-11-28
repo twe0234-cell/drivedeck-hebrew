@@ -36,15 +36,25 @@ public class SettingsActivity extends Activity {
             + "רכב: \"בדיקת רכב\", \"קודי תקלה\"\n"
             + "שאלות: \"מה השעה\", \"איזה יום היום\"\n"
             + "ואם משהו לא ברור – העוזר שואל \"לנגן את …?\" / \"לנווט אל …?\" ואפשר לענות \"כן\", \"לא\", \"נווט\" או \"פתח\"\n"
+            + "הקלטה להידור הסת\"ם: \"הקלט\", \"הקלטה\"\n"
             + "מערכת: \"בדוק עדכונים\", \"שלח לוג\", \"עזרה\"";
 
     private TextView history;
 
     static String wheelLabel(String target) {
-        return WheelKeyActivity.HEBREW.equals(target)
-                ? "כפתור הקול בהגה: העוזר העברי (לחץ ל-Gemini)"
-                : "כפתור הקול בהגה: Gemini (לחץ לעוזר העברי)";
+        if (WheelKeyActivity.HEBREW.equals(target)) return "כפתור הקול בהגה: העוזר העברי (לחץ להחלפה)";
+        if (WheelKeyActivity.RECORD.equals(target)) return "כפתור הקול בהגה: הקלטה להידור הסת\"ם (לחץ להחלפה)";
+        return "כפתור הקול בהגה: Gemini (לחץ להחלפה)";
     }
+
+    /** Gemini -> Hebrew assistant -> recording -> Gemini. */
+    static String nextWheel(String target) {
+        if (WheelKeyActivity.GEMINI.equals(target)) return WheelKeyActivity.HEBREW;
+        if (WheelKeyActivity.HEBREW.equals(target)) return WheelKeyActivity.RECORD;
+        return WheelKeyActivity.GEMINI;
+    }
+
+    private TextView outbox;
 
     protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -93,8 +103,7 @@ public class SettingsActivity extends Activity {
         wheel.setText(wheelLabel(vp.getString(WheelKeyActivity.PREF, WheelKeyActivity.GEMINI)));
         wheel.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                String next = WheelKeyActivity.GEMINI.equals(vp.getString(WheelKeyActivity.PREF, WheelKeyActivity.GEMINI))
-                        ? WheelKeyActivity.HEBREW : WheelKeyActivity.GEMINI;
+                String next = nextWheel(vp.getString(WheelKeyActivity.PREF, WheelKeyActivity.GEMINI));
                 vp.edit().putString(WheelKeyActivity.PREF, next).apply();
                 wheel.setText(wheelLabel(next));
             }
@@ -102,6 +111,43 @@ public class SettingsActivity extends Activity {
         col.addView(wheel);
         col.addView(text("בלי אינטרנט: העוזר עובר לבד לזיהוי דיבור במכשיר. צריך שתהיה מותקנת עברית ב: "
                 + "הגדרות Google ← קול ← זיהוי דיבור אופליין.", 16));
+
+        // voice 10: recordings for hidur-hastam
+        col.addView(text("הקלטות להידור הסת\"ם", 26));
+        col.addView(text("הקלטה: בחלון העוזר הקולי (כפתור \"הקלטה להידור הסת\"ם\" או לומר \"הקלט\"), או מכפתור הקול בהגה אם "
+                + "בחרת בו למעלה. כל הקלטה נשמרת קודם במכשיר ונשלחת לבד כשיש רשת; היא נמחקת מהמכשיר רק אחרי שהידור הסת\"ם "
+                + "אישר שקלט אותה.", 18));
+        outbox = text("", 18);
+        col.addView(outbox);
+        final EditText key = new EditText(this);
+        key.setHint("מפתח העלאה של הידור הסת\"ם");
+        key.setSingleLine(true);
+        key.setInputType(0x81); // text | password
+        col.addView(key);
+        col.addView(button("שמור מפתח העלאה", new View.OnClickListener() {
+            public void onClick(View v) {
+                CharSequence s = key.getText();
+                String t = s == null ? "" : s.toString().trim();
+                if (t.isEmpty()) { toast("הדבק את המפתח קודם"); return; }
+                boolean ok = Secret.save(SettingsActivity.this, t);
+                key.setText("");
+                toast(ok ? "המפתח נשמר (מוצפן במכשיר)" : "שמירת המפתח נכשלה");
+                if (ok) { OutboxJob.box(SettingsActivity.this).retryAllNow(); OutboxJob.schedule(SettingsActivity.this); }
+                showOutbox();
+            }
+        }));
+        col.addView(button("נסה לשלוח עכשיו", new View.OnClickListener() {
+            public void onClick(View v) {
+                int n = OutboxJob.box(SettingsActivity.this).retryAllNow();
+                OutboxJob.schedule(SettingsActivity.this);
+                toast(n == 0 ? "אין הקלטות שממתינות" : "נשלח כשיש רשת (" + n + ")");
+                showOutbox();
+            }
+        }));
+        col.addView(button("רענן", new View.OnClickListener() {
+            public void onClick(View v) { showOutbox(); }
+        }));
+        showOutbox();
 
         col.addView(text("מה נשמע לאחרונה", 26));
         history = text("", 16);
@@ -143,6 +189,22 @@ public class SettingsActivity extends Activity {
         ScrollView sv = new ScrollView(this);
         sv.addView(col);
         setContentView(sv);
+    }
+
+    private void showOutbox() {
+        StringBuilder b = new StringBuilder();
+        b.append(Secret.has(this) ? "מפתח העלאה: שמור" : "מפתח העלאה: חסר – ההקלטות נשמרות במכשיר עד שיוזן");
+        java.util.List<Outbox.Entry> list = OutboxJob.box(this).list();
+        if (list.isEmpty()) b.append("\nאין הקלטות שממתינות. כל מה שהוקלט נקלט בהידור הסת\"ם.");
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("d.M HH:mm", java.util.Locale.ROOT);
+        for (Outbox.Entry e : list) {
+            String st = Outbox.HELD.equals(e.state) ? "⚠ נעצרה" : Outbox.SENDING.equals(e.state) ? "נשלחת" : Outbox.SENT.equals(e.state)
+                    ? "נקלטה (נמחקת מהמכשיר)" : "ממתינה";
+            b.append("\n• ").append(f.format(new java.util.Date(e.created))).append("  ").append(e.size / 1024).append(" KB  ").append(st);
+            if (e.attempts > 0) b.append(" · ניסיונות: ").append(e.attempts);
+            if (e.error != null) b.append("\n   ").append(e.error);
+        }
+        outbox.setText(b.toString());
     }
 
     private void showHistory() {

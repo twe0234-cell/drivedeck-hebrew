@@ -30,10 +30,15 @@ import java.util.Locale;
  * internet; answers out loud (Hebrew text-to-speech); and when a sentence is not a command it does not stop at
  * "not understood": it asks about the most likely meaning ("לנגן את X?") and listens for yes / no / a choice.
  * Without the microphone permission or a recognition service it uses Google's recogniser screen as before.
+ *
+ * Voice 10: "הקלטה להידור הסת״ם" in the same panel (a button, the words "הקלט" / "הקלטה", or the wheel key when
+ * set to it): records a note into the outbox (CarRecorder), says it is saved, and shows whether it reached
+ * hidur-hastam or waits for the network (OutboxJob sends it by itself; nothing to do in the car).
  */
 public class VoiceActivity extends Activity {
     private static final int REQ = 7301, REQ_PERM = 7302;
-    static final int VERSION = 9;
+    static final int VERSION = 10;
+    static final String EXTRA_RECORD = "record";
     private static final String MIC = "android.permission.RECORD_AUDIO";
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -48,13 +53,21 @@ public class VoiceActivity extends Activity {
 
     private TextView title, heard;
     private LinearLayout choices;
+    private Button recBtn;
     private Commands commands;
+    private CarRecorder recorder;
+    private boolean wantRecord;   // opened to record (wheel key / typed command), waiting for the mic permission
+    private String savedId;       // the recording whose upload the panel follows
 
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         if (b != null) return; // recreated while Google's recogniser screen is open: its result still arrives here
         commands = new Commands(this);
+        recorder = new CarRecorder(this);
         buildPanel();
+        OutboxJob.schedule(this); // anything left from an earlier drive
+        Intent in = getIntent();
+        wantRecord = in != null && in.getBooleanExtra(EXTRA_RECORD, false);
         try {
             tts = new TextToSpeech(getApplicationContext(), new TextToSpeech.OnInitListener() {
                 public void onInit(int status) {
@@ -71,12 +84,14 @@ public class VoiceActivity extends Activity {
             requestPermissions(new String[] { MIC }, REQ_PERM);
             return;
         }
-        start();
+        if (wantRecord) startRecording(); else start();
     }
 
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
         if (req != REQ_PERM) return;
-        if (res != null && res.length > 0 && res[0] == 0) start(); else legacy();
+        boolean ok = res != null && res.length > 0 && res[0] == 0;
+        if (wantRecord) { if (ok) startRecording(); else done("אין הרשאת מיקרופון להקלטה", true); return; }
+        if (ok) start(); else legacy();
     }
 
     private void start() {
@@ -206,6 +221,7 @@ public class VoiceActivity extends Activity {
     private void run(String said, Parser.Cmd c) {
         confirming = false;
         choices.setVisibility(View.GONE);
+        if (Parser.RECORD.equals(c.kind)) { commands.note(said, "הקלטה להידור הסת\"ם"); startRecording(); return; }
         String r = commands.execSafe(c);
         Log.i(Commands.TAG, "\"" + said + "\" -> " + c + " -> " + r);
         commands.note(said, r);
@@ -253,7 +269,7 @@ public class VoiceActivity extends Activity {
     }
 
     private void close() {
-        if (closing) return;
+        if (closing || (recorder != null && recorder.recording())) return; // a recording ends only with "סיום"
         closing = true;
         stopListening();
         finish();
@@ -261,6 +277,7 @@ public class VoiceActivity extends Activity {
 
     protected void onDestroy() {
         closing = true;
+        if (recorder != null && recorder.recording()) recorder.stop(null); // leaving the screen still saves it
         try { if (rec != null) rec.destroy(); } catch (Throwable ignored) { }
         try { if (tts != null) tts.shutdown(); } catch (Throwable ignored) { }
         super.onDestroy();
@@ -271,7 +288,7 @@ public class VoiceActivity extends Activity {
     private void buildPanel() {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0x55000000);
-        root.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { close(); } });
+        root.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { close(); } }); // not while recording
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(1);
@@ -298,8 +315,85 @@ public class VoiceActivity extends Activity {
         choices.setVisibility(View.GONE);
         card.addView(choices);
 
+        recBtn = new Button(this);
+        recBtn.setTextSize(26);
+        recBtn.setPadding(24, 28, 24, 28);
+        recBtn.setText("⏺  הקלטה להידור הסת\"ם");
+        recBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { if (recorder.recording()) finishRecording(); else startRecording(); }
+        });
+        card.addView(recBtn);
+
         root.addView(card, new FrameLayout.LayoutParams(-1, -2, 80)); // MATCH_PARENT x WRAP_CONTENT, BOTTOM
         setContentView(root);
+    }
+
+    // ------------------------------------------------------------------ recording for hidur-hastam (voice 10)
+
+    private boolean recRetried;
+
+    private void startRecording() {
+        if (closing || recorder.recording()) return;
+        wantRecord = false;
+        confirming = false;
+        stopListening();
+        choices.setVisibility(View.GONE);
+        if (!recorder.start(new CarRecorder.Listener() {
+            public void onLimit() { main.post(new Runnable() { public void run() { finishRecording(); } }); }
+        })) {
+            // the recogniser may still hold the microphone for a moment
+            if (!recRetried) {
+                recRetried = true;
+                main.postDelayed(new Runnable() { public void run() { startRecording(); } }, 600L);
+                return;
+            }
+            recRetried = false;
+            done("המיקרופון לא זמין – נסה שוב", true);
+            return;
+        }
+        recRetried = false;
+        recBtn.setText("⏹  סיום ושמירה");
+        heard.setText("ההקלטה נשמרת במכשיר ונשלחת לבד להידור הסת\"ם כשיש רשת.");
+        tick();
+    }
+
+    private void tick() {
+        if (!recorder.recording()) return;
+        long s = recorder.elapsedMs() / 1000;
+        title.setText("🔴 מקליט  " + (s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60));
+        main.postDelayed(new Runnable() { public void run() { tick(); } }, 1000L);
+    }
+
+    private void finishRecording() {
+        if (!recorder.recording()) return;
+        Outbox.Entry e = recorder.stop(null);
+        recBtn.setVisibility(View.GONE);
+        if (e == null) { done("לא הוקלט כלום", false); return; }
+        savedId = e.id;
+        title.setText("✓ נשמר במכשיר");
+        heard.setText("שולח להידור הסת\"ם…");
+        say("ההקלטה נשמרה", new Runnable() { public void run() { } });
+        follow(System.currentTimeMillis() + 90_000L);
+    }
+
+    /** Show the upload's progress for a while; the job keeps trying after the panel closes. */
+    private void follow(final long until) {
+        if (closing) return;
+        Outbox.Entry e = OutboxJob.box(this).get(savedId);
+        String state;
+        boolean last;
+        if (e == null) { state = "✓ נשלח להידור הסת\"ם"; last = true; }
+        else if (Outbox.HELD.equals(e.state)) { state = "⚠ " + e.error + " (ההקלטה שמורה במכשיר)"; last = true; }
+        else if (Outbox.SENDING.equals(e.state)) { state = "שולח להידור הסת\"ם…"; last = false; }
+        else if (e.error == null) { state = "ממתין לרשת – יישלח לבד"; last = false; }
+        else if (e.error.contains("חיבור")) { state = "ממתין לרשת – יישלח לבד"; last = false; }
+        else { state = e.error + " – יישלח שוב לבד"; last = false; }
+        heard.setText(state);
+        if (last || System.currentTimeMillis() > until) {
+            main.postDelayed(new Runnable() { public void run() { close(); } }, last ? 4000L : 2500L);
+            return;
+        }
+        main.postDelayed(new Runnable() { public void run() { follow(until); } }, 1000L);
     }
 
     // ------------------------------------------------------------------ Google's recogniser screen (fallback)

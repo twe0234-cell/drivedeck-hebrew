@@ -10,5 +10,9 @@ public class Activity extends android.content.ContextWrapper {
   public void requestPermissions(String[] p,int c){}
   public int checkSelfPermission(String p){return 0;}
   protected void onDestroy(){}
+  protected void onResume(){}
+  protected void onPause(){}
+  public android.content.Intent getIntent(){return null;}
+  public boolean isFinishing(){return false;}
   public void onRequestPermissionsResult(int r,String[] p,int[] g){}
 }

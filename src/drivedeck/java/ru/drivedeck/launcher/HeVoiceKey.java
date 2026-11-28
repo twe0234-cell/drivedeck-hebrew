@@ -66,6 +66,23 @@ final class HeVoiceKey {
                 + (ok ? ", now the voice app's wheel key" : ", could not be changed"));
     }
 
+    /**
+     * he-17: the voice app (10+) keeps recordings for hidur-hastam until they are uploaded; tell it the car woke
+     * (explicit broadcast, allowed to a manifest receiver). At process start also keep system log lines (HeRemote).
+     */
+    static void kickOutboxAsync(final Context app, final boolean processStart) {
+        new Thread(new Runnable() {
+            public void run() {
+                if (processStart) HeRemote.keepSystemLines();
+                try {
+                    if (app.getPackageManager().getPackageInfo(SpeechName.PKG, 0).versionCode < 10) return;
+                    app.sendBroadcast(new android.content.Intent("il.carvoice.he.OUTBOX")
+                            .setClassName(SpeechName.PKG, "il.carvoice.he.OutboxReceiver"));
+                } catch (Throwable ignored) { }
+            }
+        }, "dd-he-outbox").start();
+    }
+
     static String read() {
         try {
             File f = new File(FILE);

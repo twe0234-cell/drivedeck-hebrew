@@ -148,3 +148,40 @@ diagnose from the remote log (zemer-drive, branch `drivedeck-logs`).
 - Check in the next logs: the header `call:` values (was a property stuck?), `voice key (…)` and `phone:` lines,
   `call <id> state …` lines during a call, and that no `ru.drivedeck.launcher / android.widget.FrameLayout` follows a
   `com.tw.bt` window any more.
+
+## he-17 · voice 10 (2026-11-28): recordings for hidur-hastam, wheel-key evidence
+- Where things are (the owner asked): DriveDeck + the voice app live HERE, on branch `ccr-397b574b-b3zy0q` (he-16) and now
+  `claude/car-voice-recording-integration-s6ozdz`; `main` is the October language pack only. ZemerDrive's real branch is
+  zemer-drive `ccr-5dc68240-eze0hh` (its `main` / `zemerdrive-5.0` are the old AI build). Three APKs on the unit:
+  DriveDeck (patched closed launcher, system uid), il.carvoice.he (voice, OTA from here), ZemerDrive (OTA from zemer-drive).
+- 11-24..28 logs (he-16): call state is 0 every time (`call: dialer=0 … audio_mode=0`), speech_name points at
+  WheelKeyActivity, yet no `wheel voice key` / `HebrewVoice` line and no phone-key trace in 4 days: neither wheel key
+  reaches anything we own, and the he-15/16 theories (home guard, stuck call property) did not explain it. Calls work
+  (`call 1 state 2`, Topway `com.tw.bt` window in front at 17:50:46 on 11-28); keys 87/88/127 reach Android.
+  The main buffer cannot show more: uid 1000 lines expire (chatty). he-17 adds, to every upload:
+  `== activity starts (events buffer) ==` (am_create_activity / am_new_intent / am_set_resumed_activity / am_proc_died…),
+  header `call/projection props:` (every getprop with call/carplay/zlink/hicar/carlife/easyconn/projection) and
+  `log prune:` (`logcat -P 1000` at process start keeps system lines longer). Next step: ask the owner to press the
+  phone key and the voice key once at a noted time, then "שלח לוג": the events show whether com.tw.service starts any
+  activity for them. Only then change code (no more blind fixes on that path).
+- Voice 10, recording for hidur-hastam (not a new icon: inside the existing assistant panel):
+  - `VoiceActivity` button "הקלטה להידור הסת״ם", or the words "הקלט"/"הקלטה"/"תקליט" (`Parser.RECORD`), or the wheel
+    voice key when "כפתור הקול בהגה" is set to it (Gemini -> Hebrew -> recording). Big "סיום ושמירה"; "נשמר במכשיר",
+    then "שולח…" / "נשלח להידור הסת״ם" / "ממתין לרשת – יישלח לבד" / held reason.
+  - `CarRecorder`: AAC/ADTS 16 kHz mono 32 kbit/s (a file cut by a crash or ACC off still plays), max 15 min / ~3.9 MB,
+    transient audio focus pauses ZemerDrive.
+  - `Outbox` (pure, `test/OutboxTest.java`): `filesDir/voice_outbox/<uuid>.aac(.part)` + `<uuid>.meta` (atomic, synced);
+    pending / sending (10 min lease) / sent / held; backoff 30 s doubling to 1 h; `recover` at every schedule (crash
+    while recording -> queued; while sending -> lease expires).
+  - `InboxUpload` + `InboxAck` (pure): POST https://www.hidur-hastam.com/api/voice/inbox multipart file/source=car_ts18/
+    source_ref=<uuid>/title. Delete only on 200/201 + ok:true + item.id + item.audio_path `contact-audio/…` +
+    item.source_ref == uuid (duplicate included). 400/413 -> held (kept, shown); anything else -> retry, file kept.
+    Vercel caps a function request at 4.5 MB, so >4 MB is held without sending.
+  - `OutboxJob` (JobScheduler, persisted, any network, one job id) + `OutboxReceiver` (BOOT_COMPLETED and
+    `il.carvoice.he.OUTBOX`, which DriveDeck he-17 sends at process start and every car wake).
+  - `Secret`: the upload key (server env `VOICE_INBOX_SECRET`) entered in the voice settings, AES-GCM with an Android
+    Keystore key, never in the APK/repo/log. Without it recordings wait on the unit.
+  - Not verified on the unit (no adb): MediaRecorder on this mic path, JobScheduler under Topway's sleep, the Keystore.
+    Not verified against production: needs the key. The server side (car key upload-only) is a CURSOR-BOT change.
+- Build checked here: `build/build.sh <hv.pk8> <hv.x509.pem>` builds he-17 + voice 10 and signs both. `release/` was NOT
+  committed: pushing release/manifest.json publishes to the car. Publish only after the owner says so.

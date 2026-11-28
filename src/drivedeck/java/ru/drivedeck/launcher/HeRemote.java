@@ -50,7 +50,7 @@ import java.util.TimeZone;
  */
 public final class HeRemote {
     /** This build's number; a release he-N with N greater than this one updates DriveDeck. */
-    public static final int BUILD = 16;
+    public static final int BUILD = 17;
 
     static final String UPDATE_REPO = "twe0234-cell/drivedeck-hebrew";
     static final String LOG_REPO = "twe0234-cell/zemer-drive";
@@ -420,6 +420,10 @@ public final class HeRemote {
                 logcat = run(new String[] { "logcat", "-d", "-v", "time", "-t", "3000", "*:I" }, 20_000L);
             }
         }
+        // he-17: which activities the system started (the wheel keys' path is invisible in the main buffer:
+        // com.tw.service and system_server run as uid 1000, whose lines chatty expires)
+        String events = activityEvents(full ? null : p.getLong("log_since", 0L), now);
+        if (!events.isEmpty()) logcat = (logcat == null ? "" : logcat) + "\n== activity starts (events buffer) ==\n" + events;
         String obdLog = HeLog.take();
         if (!full && (logcat == null || logcat.trim().isEmpty()) && crash.isEmpty() && obdLog.isEmpty()) return "אין חדש";
         StringBuilder body = new StringBuilder(header(app, now, full));
@@ -475,6 +479,8 @@ public final class HeRemote {
         } catch (Throwable ignored) { }
         try { b.append("call: ").append(HeCall.state(app)).append('\n'); } catch (Throwable ignored) { }
         try { b.append("voice key: ").append(HeVoiceKey.state(app)).append('\n'); } catch (Throwable ignored) { }
+        try { b.append("call/projection props: ").append(callProps()).append('\n'); } catch (Throwable ignored) { }
+        b.append("log prune: ").append(sPrune).append('\n');
         SharedPreferences p = prefs(app);
         b.append("last update check: ").append(p.getString("update_status", "-")).append('\n');
         try {
@@ -486,6 +492,58 @@ public final class HeRemote {
             }
         } catch (Throwable ignored) { }
         return b.toString();
+    }
+
+    // ---------------------------------------------------------------- he-17: wheel-key evidence
+
+    private static volatile String sPrune = "not set";
+
+    /**
+     * Keep uid 1000 (com.tw.service, com.tw.bt, system_server, DriveDeck) out of logd's first pruning pass, so
+     * their lines survive until the next upload. Global to logd until the unit restarts; set once per process.
+     */
+    static void keepSystemLines() {
+        String r = run(new String[] { "logcat", "-P", "1000" }, 5_000L);
+        String now = run(new String[] { "logcat", "-p" }, 5_000L);
+        sPrune = "set 1000 -> " + (r == null ? "?" : r.trim()) + " now=" + (now == null ? "?" : now.trim());
+    }
+
+    /** Activity starts / resumes / new intents / app deaths since [since] (0/null: the last 400 lines). */
+    static String activityEvents(Long since, long now) {
+        String[] cmd;
+        if (since != null && since > 0L && now - since < 3 * 60 * 60_000L) {
+            String t = new SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US).format(new Date(since));
+            cmd = new String[] { "logcat", "-d", "-v", "time", "-b", "events", "-T", t };
+        } else {
+            cmd = new String[] { "logcat", "-d", "-v", "time", "-b", "events", "-t", "4000" };
+        }
+        String all = run(cmd, 15_000L);
+        if (all == null) return "";
+        StringBuilder b = new StringBuilder();
+        int n = 0;
+        for (String line : all.split("\n")) {
+            if (line.contains("am_create_activity") || line.contains("am_restart_activity") || line.contains("am_new_intent")
+                    || line.contains("am_set_resumed_activity") || line.contains("am_proc_died") || line.contains("am_crash")
+                    || line.contains("am_anr") || line.contains("am_start_service_denied")) {
+                b.append(line).append('\n');
+                if (++n >= 400) { b.insert(0, "…(more)\n"); break; }
+            }
+        }
+        return b.toString();
+    }
+
+    /** The properties that decide whether com.tw.service believes a call / phone projection is on. */
+    static String callProps() {
+        String all = run(new String[] { "getprop" }, 5_000L);
+        if (all == null) return "?";
+        StringBuilder b = new StringBuilder();
+        for (String line : all.split("\n")) {
+            String l = line.toLowerCase(Locale.US);
+            if (l.contains("call") || l.contains("carplay") || l.contains("zlink") || l.contains("hicar") || l.contains("carlife")
+                    || l.contains("easyconn") || l.contains("auto.") || l.contains("phonelink") || l.contains("projection"))
+                b.append(line.trim()).append(' ');
+        }
+        return b.length() == 0 ? "(none)" : b.toString().trim();
     }
 
     private static String versionOf(Context app, String pkg) {

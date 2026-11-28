@@ -11,11 +11,11 @@ import android.util.Log;
  * The key goes from the car to the unit's system service (com.tw.service), which opens the activity named in
  * /data/tw/speech_name; DriveDeck points that file here. Opening Google from that file directly fires a generic
  * VOICE_COMMAND that DriveDeck and this app also answer, so this activity opens the chosen assistant explicitly:
- * Gemini (default) or the Hebrew assistant (settings: "כפתור הקול בהגה").
+ * Gemini (default), the Hebrew assistant, or (voice 10) a recording for hidur-hastam (settings: "כפתור הקול בהגה").
  */
 public class WheelKeyActivity extends Activity {
     static final String GSA = "com.google.android.googlequicksearchbox";
-    static final String PREF = "wheel_target", GEMINI = "gemini", HEBREW = "hebrew";
+    static final String PREF = "wheel_target", GEMINI = "gemini", HEBREW = "hebrew", RECORD = "record";
 
     @Override
     protected void onCreate(Bundle b) {
@@ -23,7 +23,7 @@ public class WheelKeyActivity extends Activity {
         String target = GEMINI;
         try { target = getSharedPreferences("voice", 0).getString(PREF, GEMINI); } catch (Throwable ignored) { }
         if (GEMINI.equals(target) && openGemini()) { finish(); return; }
-        openHebrew();
+        openHebrew(RECORD.equals(target));
         finish();
     }
 
@@ -41,10 +41,11 @@ public class WheelKeyActivity extends Activity {
         return false;
     }
 
-    private void openHebrew() {
+    private void openHebrew(boolean record) {
         try {
-            startActivity(new Intent().setClassName(getPackageName(), "il.carvoice.he.VoiceActivity").addFlags(0x10000000));
-            Log.i(Commands.TAG, "wheel voice key -> Hebrew assistant");
+            startActivity(new Intent().setClassName(getPackageName(), "il.carvoice.he.VoiceActivity")
+                    .putExtra(VoiceActivity.EXTRA_RECORD, record).addFlags(0x10000000));
+            Log.i(Commands.TAG, "wheel voice key -> " + (record ? "recording for hidur-hastam" : "Hebrew assistant"));
         } catch (Throwable e) {
             Log.w(Commands.TAG, "wheel voice key: Hebrew assistant failed: " + e);
         }
