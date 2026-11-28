@@ -26,28 +26,16 @@
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
         </activity>
+        <!-- voice 10: no own icons; opened from the assistant panel (and by explicit component) -->
         <activity android:name="il.carvoice.he.SettingsActivity" android:exported="true" android:label="עוזר קולי – הגדרות"
-            android:theme="@android:style/Theme.Material.Light" android:taskAffinity="il.carvoice.he.settings">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
-        </activity>
+            android:theme="@android:style/Theme.Material.Light" android:taskAffinity="il.carvoice.he.settings"/>
         <activity android:name="il.carvoice.he.CarCheckActivity" android:exported="true" android:label="בדיקת רכב"
             android:icon="@drawable/ic_car_check" android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="il.carvoice.he.carcheck">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
         </activity>
         <activity android:name="il.carvoice.he.EqActivity" android:exported="true" android:label="אקולייזר"
             android:icon="@drawable/ic_eq" android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="il.carvoice.he.eq">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
         </activity>
         <activity android:name="il.carvoice.he.WheelKeyActivity" android:exported="true" android:label="@string/app_name"
             android:theme="@android:style/Theme.NoDisplay" android:excludeFromRecents="true" android:noHistory="true"

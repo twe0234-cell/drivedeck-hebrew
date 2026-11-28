@@ -12,7 +12,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * The assistant's own screen (second icon, "עוזר קולי – הגדרות"): what can be said, what was heard lately,
+ * The assistant's own screen ("הגדרות" in the assistant panel since voice 10, no icon of its own): what can be said, what was heard lately,
  * a typed command for testing without the microphone, and DriveDeck's GitHub updates / remote log. The DriveDeck
  * actions are explicit broadcasts to DriveDeck (the system app does the work and answers on screen).
  */

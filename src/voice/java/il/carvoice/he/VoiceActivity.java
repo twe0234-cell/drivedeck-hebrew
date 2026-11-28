@@ -34,6 +34,8 @@ import java.util.Locale;
  * Voice 10: "הקלטה להידור הסת״ם" in the same panel (a button, the words "הקלט" / "הקלטה", or the wheel key when
  * set to it): records a note into the outbox (CarRecorder), says it is saved, and shows whether it reached
  * hidur-hastam or waits for the network (OutboxJob sends it by itself; nothing to do in the car).
+ * One launcher icon for the whole app: settings, the car check and the equalizer are buttons in this panel
+ * (their activities stay, without their own icons).
  */
 public class VoiceActivity extends Activity {
     private static final int REQ = 7301, REQ_PERM = 7302;
@@ -324,8 +326,34 @@ public class VoiceActivity extends Activity {
         });
         card.addView(recBtn);
 
+        // voice 10: the app's other screens, instead of three more launcher icons
+        LinearLayout more = new LinearLayout(this);
+        more.setOrientation(0);
+        more.setLayoutDirection(1);
+        more.addView(small("הגדרות", new Runnable() { public void run() {
+            startActivity(new Intent(VoiceActivity.this, SettingsActivity.class).addFlags(0x10000000)); } }));
+        more.addView(small("בדיקת רכב", new Runnable() { public void run() {
+            SettingsActivity.send(VoiceActivity.this, "OBD", null, null); } }));
+        more.addView(small("אקולייזר", new Runnable() { public void run() { EqActivity.open(VoiceActivity.this); } }));
+        card.addView(more);
+
         root.addView(card, new FrameLayout.LayoutParams(-1, -2, 80)); // MATCH_PARENT x WRAP_CONTENT, BOTTOM
         setContentView(root);
+    }
+
+    private Button small(String label, final Runnable action) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextSize(18);
+        b.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if (recorder.recording()) return; // finish the recording first
+                stopListening();
+                action.run();
+                close();
+            }
+        });
+        return b;
     }
 
     // ------------------------------------------------------------------ recording for hidur-hastam (voice 10)

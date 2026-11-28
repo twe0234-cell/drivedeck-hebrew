@@ -183,5 +183,10 @@ diagnose from the remote log (zemer-drive, branch `drivedeck-logs`).
     Keystore key, never in the APK/repo/log. Without it recordings wait on the unit.
   - Not verified on the unit (no adb): MediaRecorder on this mic path, JobScheduler under Topway's sleep, the Keystore.
     Not verified against production: needs the key. The server side (car key upload-only) is a CURSOR-BOT change.
+- Voice 10 has ONE launcher icon (VoiceActivity); Settings / car check / EQ are buttons in its panel (activities kept,
+  exported, without LAUNCHER), as the owner asked.
+- DriveDeck itself CAN take new activities: `apktool d -s` (without `-r`) decodes its manifest and resources and
+  `apktool b` rebuilds it (tested 11-28 on he-17). The tgz is a `-r` tree (binary manifest) only because nobody
+  needed resources before. Moving the voice app into DriveDeck is possible; not done in this round.
 - Build checked here: `build/build.sh <hv.pk8> <hv.x509.pem>` builds he-17 + voice 10 and signs both. `release/` was NOT
   committed: pushing release/manifest.json publishes to the car. Publish only after the owner says so.
