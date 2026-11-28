@@ -1,5 +1,8 @@
 # DriveDeck Hebrew
 
+> **`main` = what runs in the car** (since 2026-11-28). Start every session from `origin/main`; read `HANDOFF.md` first.
+> Any push that changes `release/manifest.json`, on any branch, publishes to the car.
+
 A Hebrew build of DriveDeck 0.6.7 for a Topway TS18 (Seat Leon 5F 1.2 TSI), plus a Hebrew voice assistant.
 
 | | |

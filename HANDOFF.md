@@ -1,5 +1,7 @@
 # DriveDeck Hebrew – handoff
 
+**`main` is the build branch** (since 2026-11-28, he-17). The `ccr-*` / `claude/obd-*` branches are fully inside it.
+
 **Reply to the owner in Hebrew.** Rooted Topway TS18 (UIS8581A, Android 10), Seat Leon 5F 1.2 TSI (CYVB). No adb:
 diagnose from the remote log (zemer-drive, branch `drivedeck-logs`).
 
