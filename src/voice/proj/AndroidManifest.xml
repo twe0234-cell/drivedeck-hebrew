@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="il.carvoice.he" android:versionCode="10" android:versionName="10.0">
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- voice 10: recordings for hidur-hastam (upload when there is a network, a persisted job that survives a reboot) -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <application android:label="@string/app_name" android:icon="@drawable/ic_mic" android:allowBackup="false" android:supportsRtl="true">
+        <activity android:name="il.carvoice.he.VoiceActivity" android:exported="true" android:label="@string/app_name"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true"
+           >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEARCH_LONG_PRESS"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <!-- voice 10: no own icons; opened from the assistant panel (and by explicit component) -->
+        <activity android:name="il.carvoice.he.SettingsActivity" android:exported="true" android:label="עוזר קולי – הגדרות"
+            android:theme="@android:style/Theme.Material.Light" android:taskAffinity="il.carvoice.he.settings"/>
+        <activity android:name="il.carvoice.he.CarCheckActivity" android:exported="true" android:label="בדיקת רכב"
+            android:icon="@drawable/ic_car_check" android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="il.carvoice.he.carcheck">
+        </activity>
+        <activity android:name="il.carvoice.he.EqActivity" android:exported="true" android:label="אקולייזר"
+            android:icon="@drawable/ic_eq" android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="il.carvoice.he.eq">
+        </activity>
+        <activity android:name="il.carvoice.he.WheelKeyActivity" android:exported="true" android:label="@string/app_name"
+            android:theme="@android:style/Theme.NoDisplay" android:excludeFromRecents="true" android:noHistory="true"
+            android:taskAffinity="il.carvoice.he.wheelkey"/>
+        <service android:name="il.carvoice.he.OutboxJob" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE"/>
+        <!-- boot, and the explicit il.carvoice.he.OUTBOX broadcast DriveDeck sends at every car wake -->
+        <receiver android:name="il.carvoice.he.OutboxReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="il.carvoice.he.OUTBOX"/>
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
