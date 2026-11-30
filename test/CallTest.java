@@ -1,7 +1,7 @@
 package ru.drivedeck.launcher;
 
-/** Plain-JVM test of he-16's pure call and voice-key rules (CallBook, SpeechName). Run:
- *  javac -d /tmp/ct src/drivedeck/java/ru/drivedeck/launcher/{CallBook,SpeechName}.java test/CallTest.java
+/** Plain-JVM test of he-16/he-18 pure call and voice/MCU key rules (CallBook, SpeechName, McuKeyRule). Run:
+ *  javac -d /tmp/ct src/drivedeck/java/ru/drivedeck/launcher/{CallBook,SpeechName,McuKeyRule}.java test/CallTest.java
  *  && java -cp /tmp/ct ru.drivedeck.launcher.CallTest */
 public class CallTest {
     static int fails = 0;
@@ -47,6 +47,21 @@ public class CallTest {
         check("missing file", SpeechName.pointsAtWheelKey(null), false);
         check("log line of a missing file", SpeechName.oneLine(null).equals("(missing)"), true);
         check("log line", SpeechName.oneLine("a\nb\n").equals("a|b"), true);
+        check("points at Bard", SpeechName.pointsAtBard(SpeechName.BARD_CONTENT), true);
+        check("restore from WheelKey once", SpeechName.shouldRestoreFromWheelKey(SpeechName.CONTENT, false), true);
+        check("do not restore twice", SpeechName.shouldRestoreFromWheelKey(SpeechName.CONTENT, true), false);
+        check("do not touch user Bard choice", SpeechName.shouldRestoreFromWheelKey(SpeechName.BARD_CONTENT, false), false);
+
+        // McuKeyRule (TWUtil 0x201 = 513)
+        check("voice short press idle", McuKeyRule.actionFor(513, 1, 0x5a, false) == McuKeyRule.ACT_VOICE, true);
+        check("voice long press idle", McuKeyRule.actionFor(513, 2, 0x5a, false) == McuKeyRule.ACT_VOICE, true);
+        check("voice in call ignored", McuKeyRule.actionFor(513, 1, 0x5a, true) == McuKeyRule.ACT_NONE, true);
+        check("phone short press idle", McuKeyRule.actionFor(513, 1, 0x18, false) == McuKeyRule.ACT_PHONE, true);
+        check("phone long press idle", McuKeyRule.actionFor(513, 2, 0x18, false) == McuKeyRule.ACT_PHONE, true);
+        check("phone in call ignored", McuKeyRule.actionFor(513, 1, 0x18, true) == McuKeyRule.ACT_NONE, true);
+        check("bt key opens phone", McuKeyRule.actionFor(513, 1, 0x2f, false) == McuKeyRule.ACT_PHONE, true);
+        check("other msg ignored", McuKeyRule.actionFor(514, 1, 0x5a, false) == McuKeyRule.ACT_NONE, true);
+        check("other key ignored", McuKeyRule.actionFor(513, 1, 0x19, false) == McuKeyRule.ACT_NONE, true);
 
         System.out.println(fails == 0 ? "ALL OK" : fails + " FAILED");
         if (fails != 0) System.exit(1);

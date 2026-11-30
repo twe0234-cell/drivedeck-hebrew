@@ -100,17 +100,30 @@ public final class HeCall {
 
     static boolean openPhone(Context ctx, String why) {
         if (ctx == null) return false;
+        HeHome.disarm("open phone");
         try {
             Intent i = new Intent();
             i.setClassName(TW_BT, TW_BT_ACTIVITY);
-            i.addFlags(0x10000000); // NEW_TASK (the activity is singleTask and shows the call view by itself)
+            i.addFlags(0x10200000); // NEW_TASK | RESET_TASK_IF_NEEDED
             ctx.startActivity(i);
             HeLog.i("phone: Topway phone screen opened (" + why + ")");
             return true;
         } catch (Throwable e) {
-            HeLog.w("phone: Topway phone screen failed (" + why + ")", e);
-            return false;
+            HeLog.w("phone: Topway explicit phone failed (" + why + ")", e);
         }
+        for (String pkg : new String[] { TW_BT, "com.tw.bt.mod" }) {
+            try {
+                Intent i = ctx.getPackageManager().getLaunchIntentForPackage(pkg);
+                if (i == null) continue;
+                i.addFlags(0x10200000);
+                ctx.startActivity(i);
+                HeLog.i("phone: opened " + pkg + " (" + why + ")");
+                return true;
+            } catch (Throwable e) {
+                HeLog.w("phone: launch " + pkg + " failed (" + why + ")", e);
+            }
+        }
+        return false;
     }
 
     static void fixStuckStateAsync(final Context app, final String why) {

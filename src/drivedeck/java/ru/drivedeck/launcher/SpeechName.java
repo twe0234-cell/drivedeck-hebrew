@@ -13,8 +13,26 @@ final class SpeechName {
     static final String CLS = "il.carvoice.he.WheelKeyActivity";
     static final String CONTENT = PKG + "\n" + CLS + "\n";
 
+    static final String BARD_PKG = "com.google.android.apps.bard";
+    static final String BARD_CLS = "com.google.android.apps.bard.shellapp.BardEntryPointActivity";
+    static final String BARD_CONTENT = BARD_PKG + "\n" + BARD_CLS + "\n";
+
     /** True when the file already names the wheel-key activity (blank lines and spaces ignored). */
     static boolean pointsAtWheelKey(String content) {
+        return matches(content, PKG, CLS);
+    }
+
+    /** True when the file names Gemini's entry activity. */
+    static boolean pointsAtBard(String content) {
+        return matches(content, BARD_PKG, BARD_CLS);
+    }
+
+    /** True once when upgrading from he-16/17 so Car Settings keeps the user's Gemini selection. */
+    static boolean shouldRestoreFromWheelKey(String cur, boolean alreadyRestored) {
+        return !alreadyRestored && pointsAtWheelKey(cur);
+    }
+
+    private static boolean matches(String content, String pkg, String cls) {
         if (content == null) return false;
         String first = null, second = null;
         for (String line : content.split("\n")) {
@@ -24,7 +42,7 @@ final class SpeechName {
             else if (second == null) second = l;
             else break;
         }
-        return PKG.equals(first) && CLS.equals(second);
+        return pkg.equals(first) && cls.equals(second);
     }
 
     /** One line for the log. */

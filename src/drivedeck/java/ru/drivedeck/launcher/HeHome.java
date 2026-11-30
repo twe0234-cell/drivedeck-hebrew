@@ -40,6 +40,7 @@ public final class HeHome {
     private static volatile int sSwitches = 0;
     private static volatile long sLastSwitch = 0L;
     private static volatile String sForeground = "";
+    private static volatile String sFgClass = "";
     private static volatile Set<String> sHomes = null;
 
     /** A real power-on: boot (process start), ACC on, screen on after a long sleep. */
@@ -89,6 +90,7 @@ public final class HeHome {
             if (pkg.equals("com.android.systemui") || pkg.equals("android")) return; // overlays, dialogs
             CharSequence c = e.getClassName();
             String cls = c == null ? "" : c.toString();
+            sFgClass = cls;
             if (!pkg.equals(sForeground)) {
                 sForeground = pkg;
                 HeLog.i("foreground: " + pkg + " / " + cls + (armed() ? " (guard on)" : ""));
@@ -112,6 +114,17 @@ public final class HeHome {
     private static void check(Context ctx, String pkg, String cls, String why) {
         if (ctx == null || pkg == null || pkg.isEmpty() || !armed()) return;
         if (pkg.equals(SELF)) return;
+        if ((cls == null || cls.isEmpty()) && pkg.equals(sForeground)) cls = sFgClass;
+        if ("com.dofun.carsetting".equals(pkg)) {
+            if (cls != null && cls.contains("InstallActivity")) {
+                disarm("driver opened installer");
+                return;
+            }
+            if (sWakeAt > 0 && SystemClock.elapsedRealtime() - sWakeAt > 15_000L) {
+                disarm("driver opened carsetting");
+                return;
+            }
+        }
         if (!isForeignLauncher(ctx, pkg)) {
             // keyboards and DriveDeck's own embedded map/camera are not the driver's choice; anything else is
             if (!isPassive(pkg)) disarm("driver opened " + pkg);

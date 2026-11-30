@@ -39,8 +39,6 @@ public class SettingsActivity extends Activity {
             + "הקלטה להידור הסת\"ם: \"הקלט\", \"הקלטה\"\n"
             + "מערכת: \"בדוק עדכונים\", \"שלח לוג\", \"עזרה\"";
 
-    private TextView history;
-
     static String wheelLabel(String target) {
         if (WheelKeyActivity.HEBREW.equals(target)) return "כפתור הקול בהגה: העוזר העברי (לחץ להחלפה)";
         if (WheelKeyActivity.RECORD.equals(target)) return "כפתור הקול בהגה: הקלטה להידור הסת\"ם (לחץ להחלפה)";
@@ -58,6 +56,7 @@ public class SettingsActivity extends Activity {
 
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Commands.clearHistory(this);
         setTitle("עוזר קולי – הגדרות");
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(1);
@@ -80,7 +79,6 @@ public class SettingsActivity extends Activity {
                 java.util.ArrayList<String> one = new java.util.ArrayList<String>();
                 one.add(t);
                 new Commands(SettingsActivity.this).run(one);
-                showHistory();
             }
         }));
 
@@ -149,11 +147,6 @@ public class SettingsActivity extends Activity {
         }));
         showOutbox();
 
-        col.addView(text("מה נשמע לאחרונה", 26));
-        history = text("", 16);
-        col.addView(history);
-        showHistory();
-
         col.addView(text("DriveDeck – עדכונים ולוג", 26));
         col.addView(text("עדכונים: DriveDeck והעוזר הקולי בודקים לבד כל כמה שעות אם יש גרסה חדשה ב-GitHub ומתקינים אותה. "
                 + "עדכון של DriveDeck מותקן בהנעה הבאה (לפני שה-OBD מתחבר), או מיד בלחיצה על הכפתור.", 18));
@@ -205,11 +198,6 @@ public class SettingsActivity extends Activity {
             if (e.error != null) b.append("\n   ").append(e.error);
         }
         outbox.setText(b.toString());
-    }
-
-    private void showHistory() {
-        String h = Commands.history(this);
-        history.setText(h.isEmpty() ? "עדיין לא נאמר כלום" : h);
     }
 
     private TextView text(String s, float size) {

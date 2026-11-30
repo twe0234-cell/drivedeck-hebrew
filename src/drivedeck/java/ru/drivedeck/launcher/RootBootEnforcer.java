@@ -52,6 +52,7 @@ public class RootBootEnforcer {
         initDefaults(app);
         HeObd.init(app);
         HeCall.init(app);
+        HeMcuKey.init(app);
         HeVoiceKey.pointAsync(app, "start");
         HeVoiceKey.kickOutboxAsync(app, true);
         enforce(app);

@@ -208,17 +208,14 @@ final class Commands {
     }
 
     void note(String heard, String done) {
-        try {
-            SharedPreferences p = a.getSharedPreferences(PREFS, 0);
-            String line = new SimpleDateFormat("HH:mm", Locale.ROOT).format(new Date()) + "  \"" + heard + "\"  ←  " + done;
-            String[] old = p.getString(KEY_HISTORY, "").split("\n");
-            StringBuilder b = new StringBuilder(line);
-            for (int i = 0; i < old.length && i < 11; i++) if (!old[i].isEmpty()) b.append('\n').append(old[i]);
-            p.edit().putString(KEY_HISTORY, b.toString()).apply();
-        } catch (Throwable ignored) { }
+        clearHistory(a);
     }
 
-    static String history(Activity a) {
-        try { return a.getSharedPreferences(PREFS, 0).getString(KEY_HISTORY, ""); } catch (Throwable e) { return ""; }
+    static void clearHistory(android.content.Context c) {
+        if (c == null) return;
+        try {
+            SharedPreferences p = c.getSharedPreferences(PREFS, 0);
+            if (p.contains(KEY_HISTORY)) p.edit().remove(KEY_HISTORY).apply();
+        } catch (Throwable ignored) { }
     }
 }

@@ -192,3 +192,21 @@ diagnose from the remote log (zemer-drive, branch `drivedeck-logs`).
   needed resources before. Moving the voice app into DriveDeck is possible; not done in this round.
 - Build checked here: `build/build.sh <hv.pk8> <hv.x509.pem>` builds he-17 + voice 10 and signs both. `release/` was NOT
   committed: pushing release/manifest.json publishes to the car. Publish only after the owner says so.
+
+## he-18 · voice 11 (2026-11-30): MCU wheel keys, speech_name preservation, privacy, installer/log fixes
+- Root causes proven from `drivedeck-logs` (11-29..30) and decompiled `com.tw.service` / `com.dofun.carsetting`:
+  - `HeVoiceKey.point()` overwrote `/data/tw/speech_name` back to `WheelKeyActivity` on every boot/wake (visible in 11-29
+    `084149` and `165922` logs), wiping Gemini/Google in Topway Car Settings (`VoiceFragment` lists LAUNCHER activities).
+    `HeVoiceKey` now restores once from `WheelKeyActivity` -> Gemini (`he18_speech_restored`) and never overwrites again.
+  - `TWService` `x.1.smali` (`0x201` key `0x5a`): with `SWC_VOICE_MODE=0`, `arg1=1` calls `Oa()`, `arg1=2` calls
+    `speechLongPress` (`DEFAULT_PHONE_CONNECT_APP`), which logged `TWService->speechLongPress:null` (`221443` log).
+    `0x18` (phone) is gated by `mActivity & 0x8f == 8` and `Fa()`.
+- `HeMcuKey` + `McuKeyRule` (`test/CallTest.java`): DriveDeck (uid 1000) opens `android.tw.john.TWUtil` via reflection
+  for `0x201` (513), logs every MCU key to `HeLog`, launches voice (`WheelKeyActivity` -> GSA/Bard fallback) on `0x5a`
+  for both `arg1=1` and `arg1=2` when idle, and opens Topway BT (`HeCall.openPhone`) on `0x18`/`0x2f` when idle.
+- `HeCall.openPhone`: disarms `HeHome`, adds `RESET_TASK_IF_NEEDED` and launch-intent fallback (`com.tw.bt`, `com.tw.bt.mod`).
+- `HeHome`: stops replacing `com.dofun.carsetting/.activity.apkinstall.InstallActivity` (seen in `171729` log) and disarms
+  on `com.dofun.carsetting` >15s after wake.
+- `HeRemote` (`BUILD = 18`): filters `GNSSMGT:S DriveDeckOBD:S` from `logcat` and appends `== voice / wheel / bt log ==`.
+- Voice 11 (`VoiceActivity`, `Commands`, `SettingsActivity`, `WheelKeyActivity`): clears & stops persisting transcription
+  history (`"מה נשמע לאחרונה"` removed), clears `heard` on `done()`/`close()`, and adds Bard launcher fallback.

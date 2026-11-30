@@ -1,1 +1,1 @@
-package android.os; public class Handler { public Handler(Looper l){} public final boolean post(Runnable r){return true;} public final boolean postDelayed(Runnable r,long d){return true;} }
+package android.os; public class Handler { public Handler(Looper l){} public final boolean post(Runnable r){return true;} public final boolean postDelayed(Runnable r,long d){return true;} public void handleMessage(Message msg){} }

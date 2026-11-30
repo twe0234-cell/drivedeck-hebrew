@@ -50,7 +50,7 @@ import java.util.TimeZone;
  */
 public final class HeRemote {
     /** This build's number; a release he-N with N greater than this one updates DriveDeck. */
-    public static final int BUILD = 17;
+    public static final int BUILD = 18;
 
     static final String UPDATE_REPO = "twe0234-cell/drivedeck-hebrew";
     static final String LOG_REPO = "twe0234-cell/zemer-drive";
@@ -408,17 +408,25 @@ public final class HeRemote {
         String crash = readFile(crashFile(app));
         String logcat;
         if (full) {
-            logcat = run(new String[] { "logcat", "-d", "-v", "time", "-t", "8000" }, 20_000L);
+            logcat = run(new String[] { "logcat", "-d", "-v", "time", "-t", "6000",
+                    "GNSSMGT:S", "DriveDeckOBD:S", "*:V" }, 20_000L);
             String crashBuf = run(new String[] { "logcat", "-d", "-v", "time", "-b", "crash" }, 10_000L);
             if (crashBuf != null && !crashBuf.trim().isEmpty()) logcat = logcat + "\n== crash buffer ==\n" + crashBuf;
         } else {
             long since = p.getLong("log_since", 0L);
             if (since > 0L && now - since < 3 * 60 * 60_000L) {
                 String t = new SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US).format(new Date(since));
-                logcat = run(new String[] { "logcat", "-d", "-v", "time", "-T", t, "*:I" }, 20_000L);
+                logcat = run(new String[] { "logcat", "-d", "-v", "time", "-T", t,
+                        "GNSSMGT:S", "DriveDeckOBD:S", "*:I" }, 20_000L);
             } else {
-                logcat = run(new String[] { "logcat", "-d", "-v", "time", "-t", "3000", "*:I" }, 20_000L);
+                logcat = run(new String[] { "logcat", "-d", "-v", "time", "-t", "3000",
+                        "GNSSMGT:S", "DriveDeckOBD:S", "*:I" }, 20_000L);
             }
+        }
+        String voiceBt = run(new String[] { "logcat", "-d", "-v", "time", "-t", "400", "-s",
+                "HebrewVoice:V", "DriveDeckHe:V", "TWService:V", "ATBluetoothService:V" }, 10_000L);
+        if (voiceBt != null && !voiceBt.trim().isEmpty()) {
+            logcat = (logcat == null ? "" : logcat) + "\n== voice / wheel / bt log ==\n" + voiceBt;
         }
         // he-17: which activities the system started (the wheel keys' path is invisible in the main buffer:
         // com.tw.service and system_server run as uid 1000, whose lines chatty expires)

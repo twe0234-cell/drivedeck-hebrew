@@ -39,7 +39,7 @@ import java.util.Locale;
  */
 public class VoiceActivity extends Activity {
     private static final int REQ = 7301, REQ_PERM = 7302;
-    static final int VERSION = 10;
+    static final int VERSION = 11;
     static final String EXTRA_RECORD = "record";
     private static final String MIC = "android.permission.RECORD_AUDIO";
 
@@ -64,9 +64,11 @@ public class VoiceActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         if (b != null) return; // recreated while Google's recogniser screen is open: its result still arrives here
+        Commands.clearHistory(this);
         commands = new Commands(this);
         recorder = new CarRecorder(this);
         buildPanel();
+        if (heard != null) heard.setText("");
         OutboxJob.schedule(this); // anything left from an earlier drive
         Intent in = getIntent();
         wantRecord = in != null && in.getBooleanExtra(EXTRA_RECORD, false);
@@ -233,6 +235,7 @@ public class VoiceActivity extends Activity {
     /** Show and say the outcome, then close (after the sentence was spoken). */
     private void done(String text, boolean longer) {
         title.setText(text);
+        if (heard != null) heard.setText("");
         final long until = System.currentTimeMillis() + (longer ? 3500L : 1200L);
         say(text, new Runnable() {
             public void run() {
@@ -273,6 +276,7 @@ public class VoiceActivity extends Activity {
     private void close() {
         if (closing || (recorder != null && recorder.recording())) return; // a recording ends only with "סיום"
         closing = true;
+        if (heard != null) heard.setText("");
         stopListening();
         finish();
     }

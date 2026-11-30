@@ -1,19 +1,19 @@
 {
-  "build": 17,
+  "build": 18,
   "apps": [
     {
       "package": "ru.drivedeck.launcher",
-      "build": 17,
-      "file": "DriveDeck-0.6.7-Hebrew-he17.apk",
-      "size": 1123076,
-      "sha256": "679017cbb0fe05fcf8e819bb2fecc7ffd0be97d11e88a00f20b05bb052672936"
+      "build": 18,
+      "file": "DriveDeck-0.6.7-Hebrew-he18.apk",
+      "size": 1127172,
+      "sha256": "49315498a7cab4eb67932906af69f14fd4284788b07b55c4824fe3f285ebe9c0"
     },
     {
       "package": "il.carvoice.he",
-      "versionCode": 10,
-      "file": "HebrewVoice-Car-10.apk",
+      "versionCode": 11,
+      "file": "HebrewVoice-Car-11.apk",
       "size": 53863,
-      "sha256": "cf463a024651d8db272450894ae31982d9dcbf931b96182385130a54f87df1d7"
+      "sha256": "f8f0281fcf25f1f088c7a6dc0d6be3352d6fbf49ccfdcd78285e440ded5ab37d"
     }
   ]
 }

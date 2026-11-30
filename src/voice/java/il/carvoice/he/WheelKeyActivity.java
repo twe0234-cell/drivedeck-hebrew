@@ -38,6 +38,17 @@ public class WheelKeyActivity extends Activity {
                 Log.w(Commands.TAG, "wheel voice key: " + action + " to Google failed: " + e);
             }
         }
+        try {
+            Intent bard = getPackageManager().getLaunchIntentForPackage("com.google.android.apps.bard");
+            if (bard != null) {
+                bard.addFlags(0x10000000);
+                startActivity(bard);
+                Log.i(Commands.TAG, "wheel voice key -> Bard launcher");
+                return true;
+            }
+        } catch (Throwable e) {
+            Log.w(Commands.TAG, "wheel voice key: Bard launch failed: " + e);
+        }
         return false;
     }
 
